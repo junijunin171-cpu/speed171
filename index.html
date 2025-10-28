@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QEO - Monitoramento de Rede</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 32px;
+            color: #00ff88;
+        }
+        
+        h1 {
+            font-size: 42px;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+        
+        .date-info {
+            text-align: right;
+        }
+        
+        .current-date {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-title {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .stat-detail {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container, .info-container {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .section-title {
+            font-size: 22px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title i {
+            color: #00ff88;
+        }
+        
+        .chart-wrapper {
+            height: 250px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-dates {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        /* NOVO FORMATO PARA DISPOSITIVOS CONECTADOS */
+        .devices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .device-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+            border-color: rgba(0, 255, 136, 0.5);
+        }
+        
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .device-name {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .device-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.5);
+        }
+        
+        .status-offline {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid rgba(255, 71, 87, 0.5);
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+        }
+        
+        .status-offline .status-indicator {
+            background: #ff4757;
+        }
+        
+        .device-info {
+            margin-bottom: 15px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .info-label {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .info-value {
+            font-weight: 600;
+        }
+        
+        .usage-section {
+            margin: 15px 0;
+        }
+        
+        .usage-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .usage-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .usage-fill {
+            height: 100%;
+            border-radius: 10px;
+            box-shadow: 0 0 8px currentColor;
+        }
+        
+        .device-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .action-btn.secondary {
+            background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+            box-shadow: 0 4px 15px rgba(79, 195, 247, 0.3);
+        }
+        
+        .action-btn.secondary:hover {
+            box-shadow: 0 6px 20px rgba(79, 195, 247, 0.5);
+        }
+
+        /* MODAL DE DETALHES */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(90deg);
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .modal-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-item {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detail-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .usage-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .usage-stat {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .usage-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .usage-stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .history-chart {
+            height: 200px;
+            margin-top: 15px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .modal-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 255, 136, 0.5);
+        }
+
+        .modal-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* TELA DE RELATÓRIO */
+        .report-screen {
+            display: none;
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+
+        .report-content {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .report-section {
+            margin-bottom: 30px;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .report-table th {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .report-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .report-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* TELA DE HISTÓRICO GERAL */
+        .history-screen {
+            display: none;
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .history-content {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .history-section {
+            margin-bottom: 30px;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .history-table th {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .history-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .history-stat {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .history-stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #00ff88;
+            margin-bottom: 8px;
+        }
+
+        .history-stat-label {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+        
+        @media (max-width: 1400px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .devices-grid {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+
+            .modal-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .history-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .devices-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .history-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- TELA PRINCIPAL -->
+    <div class="container" id="mainScreen">
+        <header>
+            <div class="logo">
+                <i class="fas fa-network-wired"></i>
+                <div>
+                    <h1>QEO</h1>
+                    <div class="subtitle">Monitoramento de Rede Corporativa</div>
+                </div>
+            </div>
+            <div class="date-info">
+                <div class="current-date" id="current-date">Carregando...</div>
+                <div class="subtitle">Atualizado em tempo real</div>
+            </div>
+        </header>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">
+                    <i class="fas fa-database"></i>
+                    BANDA TOTAL ESTE MÊS
+                </div>
+                <div class="stat-value">148.2 GB</div>
+                <div class="stat-detail">40% da capacidade utilizada</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 40%; background: linear-gradient(90deg, #00ff88, #00cc6a);"></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">
+                    <i class="fas fa-chart-line"></i>
+                    USO MÉDIO ATUAL
+                </div>
+                <div class="stat-value">24.8 GB</div>
+                <div class="stat-detail">40% da capacidade total</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 40%; background: linear-gradient(90deg, #ffb74d, #ff9800);"></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">
+                    <i class="fas fa-tachometer-alt"></i>
+                    PICO DO DIA
+                </div>
+                <div class="stat-value">48.7 GB</div>
+                <div class="stat-detail">Horário: 14:30 - 15:45</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 72%; background: linear-gradient(90deg, #ff6b6b, #ff4757);"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <div class="chart-container">
+                <div class="section-title">
+                    <i class="fas fa-chart-bar"></i>
+                    Consumo de Banda - Novembro 2025
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="bandwidthChart"></canvas>
+                </div>
+                <div class="chart-dates">
+                    <span>01/11</span>
+                    <span>05/11</span>
+                    <span>10/11</span>
+                    <span>15/11</span>
+                    <span>20/11</span>
+                    <span>25/11</span>
+                    <span>30/11</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-title">
+            <i class="fas fa-list-ul"></i>
+            Todos os Dispositivos Conectados
+        </div>
+        
+        <div class="devices-grid">
+            <!-- PC Admin Card -->
+            <div class="device-card">
+                <div class="device-header">
+                    <div class="device-name">
+                        <i class="fas fa-desktop"></i>
+                        PC Admin
+                    </div>
+                    <div class="device-status">
+                        <span class="status-indicator"></span>
+                        Online
+                    </div>
+                </div>
+                <div class="device-info">
+                    <div class="info-row">
+                        <span class="info-label">IP:</span>
+                        <span class="info-value">192.168.1.46</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC:</span>
+                        <span class="info-value">B8:C2:D4:E6:F0:A2</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Conectado:</span>
+                        <span class="info-value">24.4h</span>
+                    </div>
+                </div>
+                <div class="usage-section">
+                    <div class="usage-header">
+                        <span class="info-label">Uso Atual:</span>
+                        <span class="info-value">15.7 GB</span>
+                    </div>
+                    <div class="usage-bar">
+                        <div class="usage-fill" style="width: 63%; background: #ffb74d;"></div>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Banda do Mês:</span>
+                        <span class="info-value">42.8 GB</span>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="action-btn" onclick="openDetailsModal()">Detalhes</button>
+                    <button class="action-btn secondary" onclick="openHistoryScreen()">Histórico</button>
+                </div>
+            </div>
+            
+            <!-- Outros dispositivos... -->
+            <div class="device-card">
+                <div class="device-header">
+                    <div class="device-name">
+                        <i class="fas fa-router"></i>
+                        Router-Main
+                    </div>
+                    <div class="device-status">
+                        <span class="status-indicator"></span>
+                        Online
+                    </div>
+                </div>
+                <div class="device-info">
+                    <div class="info-row">
+                        <span class="info-label">IP:</span>
+                        <span class="info-value">192.168.1.1</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC:</span>
+                        <span class="info-value">A4:B1:C3:D2:E5:F6</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Conectado:</span>
+                        <span class="info-value">154.7h</span>
+                    </div>
+                </div>
+                <div class="usage-section">
+                    <div class="usage-header">
+                        <span class="info-label">Uso Atual:</span>
+                        <span class="info-value">2.1 GB</span>
+                    </div>
+                    <div class="usage-bar">
+                        <div class="usage-fill" style="width: 15%; background: #00ff88;"></div>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Banda do Mês:</span>
+                        <span class="info-value">18.6 GB</span>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="action-btn">Detalhes</button>
+                    <button class="action-btn secondary">Histórico</button>
+                </div>
+            </div>
+            
+            <!-- Dell Inc. -->
+            <div class="device-card">
+                <div class="device-header">
+                    <div class="device-name">
+                        <i class="fas fa-laptop"></i>
+                        Dell Inc.
+                    </div>
+                    <div class="device-status status-offline">
+                        <span class="status-indicator"></span>
+                        Offline
+                    </div>
+                </div>
+                <div class="device-info">
+                    <div class="info-row">
+                        <span class="info-label">IP:</span>
+                        <span class="info-value">192.168.1.25</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC:</span>
+                        <span class="info-value">33:64:56:78:9A:BC</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Conectado:</span>
+                        <span class="info-value">Desde 12/11/2025</span>
+                    </div>
+                </div>
+                <div class="usage-section">
+                    <div class="usage-header">
+                        <span class="info-label">Uso Atual:</span>
+                        <span class="info-value">0 GB</span>
+                    </div>
+                    <div class="usage-bar">
+                        <div class="usage-fill" style="width: 0%; background: #ff4757;"></div>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Banda do Mês:</span>
+                        <span class="info-value">19.55 GB</span>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="action-btn">Detalhes</button>
+                    <button class="action-btn secondary">Histórico</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            QEO &copy; 2025 - Sistema de Monitoramento de Rede Corporativa
+        </div>
+    </div>
+
+    <!-- MODAL DE DETALHES DO PC ADMIN -->
+    <div class="modal-overlay" id="detailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-desktop"></i>
+                    Detalhes do PC Admin
+                </div>
+                <button class="close-btn" onclick="closeDetailsModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="modal-grid">
+                <div class="modal-section">
+                    <div class="modal-section-title">
+                        <i class="fas fa-info-circle"></i>
+                        Informações Básicas
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Nome do Dispositivo:</span>
+                        <span class="detail-value">PC Admin</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Endereço IP:</span>
+                        <span class="detail-value">192.168.1.46</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Endereço MAC:</span>
+                        <span class="detail-value">B8:C2:D4:E6:F0:A2</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Fabricante:</span>
+                        <span class="detail-value">Dell Inc.</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Sistema Operacional:</span>
+                        <span class="detail-value">Windows 11 Pro</span>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">
+                        <i class="fas fa-network-wired"></i>
+                        Status de Conexão
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Status:</span>
+                        <span class="detail-value" style="color: #00ff88;">Online</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Tempo Conectado:</span>
+                        <span class="detail-value">24 horas e 24 minutos</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Primeira Conexão:</span>
+                        <span class="detail-value">14/11/2025 08:15:32</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Última Atividade:</span>
+                        <span class="detail-value">15/11/2025 08:39:18</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Velocidade de Rede:</span>
+                        <span class="detail-value">1 Gbps</span>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Estatísticas de Uso
+                    </div>
+                    <div class="usage-stats">
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">42.8 GB</div>
+                            <div class="usage-stat-label">Banda Este Mês</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">15.7 GB</div>
+                            <div class="usage-stat-label">Uso Atual</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">63%</div>
+                            <div class="usage-stat-label">Capacidade</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">2.1 Mbps</div>
+                            <div class="usage-stat-label">Velocidade</div>
+                        </div>
+                    </div>
+                    <div class="usage-bar" style="margin-top: 15px;">
+                        <div class="usage-fill" style="width: 63%; background: #ffb74d;"></div>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">
+                        <i class="fas fa-history"></i>
+                        Histórico de Uso (Últimas 24h)
+                    </div>
+                    <div class="history-chart">
+                        <canvas id="historyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeDetailsModal()">Fechar</button>
+                <button class="modal-btn primary" onclick="openReportScreen()">Exportar Relatório</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE RELATÓRIO DETALHADO -->
+    <div class="report-screen" id="reportScreen">
+        <div class="container">
+            <div class="report-header">
+                <button class="back-btn" onclick="closeReportScreen()">
+                    <i class="fas fa-arrow-left"></i>
+                    Voltar ao Monitoramento
+                </button>
+                <div class="logo">
+                    <i class="fas fa-file-alt"></i>
+                    <div>
+                        <h1>Relatório Detalhado - PC Admin</h1>
+                        <div class="subtitle">Período: 09/11/2025 - 15/11/2025</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="report-content">
+                <div class="report-section">
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        Informações do Dispositivo
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Nome:</span>
+                        <span class="info-value">PC Admin</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">IP:</span>
+                        <span class="info-value">192.168.1.46</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC:</span>
+                        <span class="info-value">B8:C2:D4:E6:F0:A2</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Fabricante:</span>
+                        <span class="info-value">Dell Inc.</span>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <div class="section-title">
+                        <i class="fas fa-chart-line"></i>
+                        Consumo de Banda - Última Semana
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <div class="section-title">
+                        <i class="fas fa-clock"></i>
+                        Histórico de Conexão - Última Semana
+                    </div>
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Hora de Conexão</th>
+                                <th>Hora de Desconexão</th>
+                                <th>Tempo Online</th>
+                                <th>Banda Utilizada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>15/11/2025</td>
+                                <td>08:15:32</td>
+                                <td>18:45:21</td>
+                                <td>10h 29m</td>
+                                <td>15.7 GB</td>
+                            </tr>
+                            <tr>
+                                <td>14/11/2025</td>
+                                <td>07:30:15</td>
+                                <td>17:55:43</td>
+                                <td>10h 25m</td>
+                                <td>14.2 GB</td>
+                            </tr>
+                            <tr>
+                                <td>13/11/2025</td>
+                                <td>08:45:22</td>
+                                <td>19:20:11</td>
+                                <td>10h 34m</td>
+                                <td>16.8 GB</td>
+                            </tr>
+                            <tr>
+                                <td>12/11/2025</td>
+                                <td>09:10:05</td>
+                                <td>18:30:54</td>
+                                <td>9h 20m</td>
+                                <td>12.5 GB</td>
+                            </tr>
+                            <tr>
+                                <td>11/11/2025</td>
+                                <td>08:20:33</td>
+                                <td>17:45:12</td>
+                                <td>9h 24m</td>
+                                <td>13.1 GB</td>
+                            </tr>
+                            <tr>
+                                <td>10/11/2025</td>
+                                <td>07:55:41</td>
+                                <td>19:15:28</td>
+                                <td>11h 19m</td>
+                                <td>18.3 GB</td>
+                            </tr>
+                            <tr>
+                                <td>09/11/2025</td>
+                                <td>08:30:17</td>
+                                <td>18:50:39</td>
+                                <td>10h 20m</td>
+                                <td>14.9 GB</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="report-section">
+                    <div class="section-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Estatísticas de Uso
+                    </div>
+                    <div class="usage-stats">
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">105.5 GB</div>
+                            <div class="usage-stat-label">Total da Semana</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">15.1 GB</div>
+                            <div class="usage-stat-label">Média Diária</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">71h 51m</div>
+                            <div class="usage-stat-label">Tempo Total Online</div>
+                        </div>
+                        <div class="usage-stat">
+                            <div class="usage-stat-value">10h 16m</div>
+                            <div class="usage-stat-label">Média Diária Online</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                QEO &copy; 2025 - Relatório Gerado em 15/11/2025 20:15
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE HISTÓRICO GERAL -->
+    <div class="history-screen" id="historyScreen">
+        <div class="container">
+            <div class="history-header">
+                <button class="back-btn" onclick="closeHistoryScreen()">
+                    <i class="fas fa-arrow-left"></i>
+                    Voltar ao Monitoramento
+                </button>
+                <div class="logo">
+                    <i class="fas fa-history"></i>
+                    <div>
+                        <h1>Histórico Geral - PC Admin</h1>
+                        <div class="subtitle">Análise completa do dispositivo</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-content">
+                <div class="history-section">
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        Informações do Dispositivo
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Nome:</span>
+                        <span class="info-value">PC Admin</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">IP:</span>
+                        <span class="info-value">192.168.1.46</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC:</span>
+                        <span class="info-value">B8:C2:D4:E6:F0:A2</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Fabricante:</span>
+                        <span class="info-value">Dell Inc.</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Primeiro Acesso:</span>
+                        <span class="info-value">01/11/2025 08:00:00</span>
+                    </div>
+                </div>
+
+                <div class="history-section">
+                    <div class="section-title">
+                        <i class="fas fa-chart-line"></i>
+                        Estatísticas Gerais do Mês
+                    </div>
+                    <div class="history-stats">
+                        <div class="history-stat">
+                            <div class="history-stat-value">42.8 GB</div>
+                            <div class="history-stat-label">Banda Total</div>
+                        </div>
+                        <div class="history-stat">
+                            <div class="history-stat-value">87%</div>
+                            <div class="history-stat-label">Taxa de Disponibilidade</div>
+                        </div>
+                        <div class="history-stat">
+                            <div class="history-stat-value">324h</div>
+                            <div class="history-stat-label">Tempo Total Online</div>
+                        </div>
+                        <div class="history-stat">
+                            <div class="history-stat-value">15.7 GB</div>
+                            <div class="history-stat-label">Pico de Uso</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="history-section">
+                    <div class="section-title">
+                        <i class="fas fa-network-wired"></i>
+                        Histórico de Conexões - Últimos 30 Dias
+                    </div>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Status</th>
+                                <th>Tempo Online</th>
+                                <th>Banda Utilizada</th>
+                                <th>Pico de Uso</th>
+                                <th>Horário do Pico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>15/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>10h 29m</td>
+                                <td>15.7 GB</td>
+                                <td>2.1 Mbps</td>
+                                <td>14:45</td>
+                            </tr>
+                            <tr>
+                                <td>14/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>10h 15m</td>
+                                <td>14.2 GB</td>
+                                <td>1.8 Mbps</td>
+                                <td>15:20</td>
+                            </tr>
+                            <tr>
+                                <td>13/11/2025</td>
+                                <td><span style="color: #ff4757;">● Offline</span></td>
+                                <td>4h 30m</td>
+                                <td>3.5 GB</td>
+                                <td>0.9 Mbps</td>
+                                <td>11:15</td>
+                            </tr>
+                            <tr>
+                                <td>12/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>9h 20m</td>
+                                <td>12.5 GB</td>
+                                <td>1.6 Mbps</td>
+                                <td>16:30</td>
+                            </tr>
+                            <tr>
+                                <td>11/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>11h 45m</td>
+                                <td>18.3 GB</td>
+                                <td>2.4 Mbps</td>
+                                <td>14:15</td>
+                            </tr>
+                            <tr>
+                                <td>10/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>10h 10m</td>
+                                <td>13.8 GB</td>
+                                <td>1.7 Mbps</td>
+                                <td>15:45</td>
+                            </tr>
+                            <tr>
+                                <td>09/11/2025</td>
+                                <td><span style="color: #00ff88;">● Online</span></td>
+                                <td>8h 55m</td>
+                                <td>11.2 GB</td>
+                                <td>1.5 Mbps</td>
+                                <td>13:20</td>
+                            </tr>
+                            <tr>
+                                <td>08/11/2025</td>
+                                <td><span style="color: #ff4757;">● Offline</span></td>
+                                <td>2h 15m</td>
+                                <td>1.8 GB</td>
+                                <td>0.6 Mbps</td>
+                                <td>10:30</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="history-section">
+                    <div class="section-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Consumo Mensal de Banda
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="monthlyHistoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                QEO &copy; 2025 - Histórico Gerado em 15/11/2025 20:15
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Atualizar data atual
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('pt-BR', options);
+        }
+        
+        // Criar gráfico de consumo de banda
+        function createBandwidthChart() {
+            const ctx = document.getElementById('bandwidthChart').getContext('2d');
+            
+            // Dados do gráfico
+            const days = Array.from({length: 30}, (_, i) => i + 1);
+            const bandwidthData = days.map(() => Math.floor(Math.random() * 50) + 10);
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Consumo de Banda (GB)',
+                        data: bandwidthData,
+                        borderColor: '#00ff88',
+                        backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#00ff88',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#fff',
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Criar gráfico de histórico
+        function createHistoryChart() {
+            const ctx = document.getElementById('historyChart').getContext('2d');
+            
+            const hours = Array.from({length: 24}, (_, i) => i + 1);
+            const usageData = hours.map(() => Math.floor(Math.random() * 20) + 5);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hours.map(h => h + 'h'),
+                    datasets: [{
+                        label: 'Uso (GB)',
+                        data: usageData,
+                        backgroundColor: 'rgba(0, 255, 136, 0.6)',
+                        borderColor: '#00ff88',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Criar gráfico semanal
+        function createWeeklyChart() {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            
+            const days = ['09/11', '10/11', '11/11', '12/11', '13/11', '14/11', '15/11'];
+            const usageData = [14.9, 18.3, 13.1, 12.5, 16.8, 14.2, 15.7];
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Consumo Diário (GB)',
+                        data: usageData,
+                        backgroundColor: 'rgba(0, 255, 136, 0.6)',
+                        borderColor: '#00ff88',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#fff',
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Criar gráfico mensal para histórico
+        function createMonthlyHistoryChart() {
+            const ctx = document.getElementById('monthlyHistoryChart').getContext('2d');
+            
+            const days = Array.from({length: 15}, (_, i) => i + 1);
+            const usageData = days.map(() => Math.floor(Math.random() * 20) + 5);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: days.map(d => d + '/11'),
+                    datasets: [{
+                        label: 'Consumo Diário (GB)',
+                        data: usageData,
+                        backgroundColor: 'rgba(0, 255, 136, 0.6)',
+                        borderColor: '#00ff88',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#fff',
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Funções do Modal
+        function openDetailsModal() {
+            document.getElementById('detailsModal').style.display = 'flex';
+            createHistoryChart();
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').style.display = 'none';
+        }
+
+        // Funções da Tela de Relatório
+        function openReportScreen() {
+            document.getElementById('mainScreen').style.display = 'none';
+            document.getElementById('reportScreen').style.display = 'block';
+            closeDetailsModal();
+            createWeeklyChart();
+        }
+
+        function closeReportScreen() {
+            document.getElementById('reportScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+        }
+
+        // Funções da Tela de Histórico
+        function openHistoryScreen() {
+            document.getElementById('mainScreen').style.display = 'none';
+            document.getElementById('historyScreen').style.display = 'block';
+            createMonthlyHistoryChart();
+        }
+
+        function closeHistoryScreen() {
+            document.getElementById('historyScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('detailsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDetailsModal();
+            }
+        });
+
+        // Fechar modal com ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeDetailsModal();
+            }
+        });
+        
+        // Inicializar a página
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCurrentDate();
+            setInterval(updateCurrentDate, 60000);
+            
+            createBandwidthChart();
+        });
+    </script>
+</body>
+</html>
